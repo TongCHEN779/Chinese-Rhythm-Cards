@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>声律启蒙 · 对对碰</title>
+<meta name="description" content="把《声律启蒙》做成可翻面的对词卡片，给宝宝认字、学声韵。">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>声律启蒙<small>对对碰</small></h1>
+  <div class="tools" role="toolbar" aria-label="设置">
+    <button id="t-pinyin" class="tool" aria-pressed="true" title="显示/隐藏拼音">拼音</button>
+    <button id="t-speak" class="tool" aria-pressed="false" title="翻面时自动朗读">朗读</button>
+    <button id="t-shuffle" class="tool" aria-pressed="false" title="打乱当前卡片顺序">打乱</button>
+    <button id="t-view" class="tool" title="切换单卡/多卡">多卡</button>
+  </div>
+</header>
+
+<nav class="nav" aria-label="章节">
+  <div id="nav-vols"></div>
+  <div id="nav-paras" class="paras"></div>
+</nav>
+
+<main id="stage" class="stage" aria-live="polite"></main>
+
+<footer class="foot">
+  点卡片翻面 · ← → 切换 · 空格翻面 ·
+  <span id="count"></span> · <a href="credits.html">图片来源</a>
+</footer>
+
+<script src="data/cards.js"></script>
+<script src="images/manifest.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

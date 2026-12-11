@@ -1,7 +1,7 @@
 # 声律启蒙 · 对对碰
 
 把车万育《声律启蒙》全文（上下卷共 30 韵、90 段）做成可翻面的对词卡片，给宝宝认字、学声韵。
-共 **900 张卡**：正面 `云`，点一下翻到背面 `雨`；背景是配图，字上带拼音。
+共 **900 张卡**：正面 `云`，点一下翻到背面 `雨`；背景是代码画的水墨剪影，字上带拼音。
 
 ## 使用
 
@@ -15,17 +15,19 @@
 
 ## 配图
 
-- 约 140 个常见具体名词（云、雨、山、燕子、荷……）用来自 Wikimedia Commons 的免费照片，其余用 emoji + 色块渐变。
-  照片的作者与许可见页面底部「图片来源」（`credits.html`）。
-- 增删照片：编辑 `tools/image_terms.py`（字词 → 英文检索词），然后
-  ```bash
-  .venv/bin/pip install pillow
-  .venv/bin/python tools/fetch_images.py    # 已有的跳过；删掉某张图再运行即可重抓
-  python3 tools/gen_manifest.py             # 登记图片与来源
-  ```
-  自动检索不一定准，抓完请浏览一遍，不合适的删掉并加入 `image_terms.py` 的 DROP。
-- 用自己的图：放进 `images/`，命名 `云.jpg`、`晚照.png`，运行 `python3 tools/gen_manifest.py`。
-- emoji 配图可在 `tools/emoji_map.py` 修改。
+默认配图是**代码画的水墨剪影**（`js/motifs.js` 里约 60 个 SVG 图案：山、水、云、竹、鸟、亭阁……），
+按字词意思自动挑图案，同一个字词每次画出来都一样；没有对应意思的字词是淡墨远山。
+
+**用自己的图替换（图片接口）**
+1. 把图片放进 `images/`，文件名 = 卡面字词：`云.jpg`、`晚照.png`、`三尺剑.webp`（jpg / jpeg / png / webp / svg）
+2. 运行 `python3 tools/gen_manifest.py`，刷新页面
+3. 想换回水墨图案：删掉那张图，再运行第 2 步
+
+图片竖版 3:4 最合适；下半部分会被汉字牌盖住，主体放在上半部分。
+
+**调整水墨图案**
+- 改某个图案的画法：编辑 `js/motifs.js` 里对应的 SVG
+- 改某类字词用哪个图案：编辑 `tools/motif_map.py`（以及 `tools/emoji_map.py` 里字词的归类），再运行 `tools/build_data.py`
 
 ## 重新生成数据
 

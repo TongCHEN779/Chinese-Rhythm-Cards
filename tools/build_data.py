@@ -1,4 +1,4 @@
-"""生成 data/cards.js：卡片文字 + 拼音 + 配图 emoji。
+"""生成 data/cards.js：卡片文字 + 拼音 + 水墨图案 id。
 
 用法（需要 pypinyin）：
     python3 -m venv .venv && .venv/bin/pip install pypinyin
@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from parse import parse                      # noqa: E402
 from emoji_map import PHRASES, CHARS         # noqa: E402
+from motif_map import EMOJI2MOTIF            # noqa: E402
 
 from pypinyin import pinyin, Style, load_phrases_dict   # noqa: E402
 
@@ -56,7 +57,12 @@ def pick(word, kind):
     if not ranked:
         return [], "plain"
     cat = next((h[2] for h in sorted(ranked, key=lambda h: (h[2] == "color", h[0]))), "plain")
-    return [h[1] for h in ranked], cat
+    motifs = []
+    for h in ranked:                       # emoji 概念 -> 水墨图案，同一图案只留一个
+        m = EMOJI2MOTIF.get(h[1])
+        if m and m not in motifs:
+            motifs.append(m)
+    return motifs, cat
 
 
 def py(word):
@@ -85,7 +91,7 @@ def build():
                         op["cards"].append({
                             "a": a, "b": b, "k": kind,
                             "pa": py(a), "pb": py(b),
-                            "ea": ea, "eb": eb, "ca": ca, "cb": cb,
+                            "ma": ea, "mb": eb, "ca": ca, "cb": cb,
                             "s": s["text"],
                         })
                         total += 1
@@ -100,6 +106,6 @@ if __name__ == "__main__":
     dest = Path(__file__).resolve().parent.parent / "data" / "cards.js"
     dest.write_text("window.SHENGLV = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n",
                     encoding="utf8")
-    print("cards:", total, "faces:", total * 2, "no-emoji faces:", len(miss))
+    print("cards:", total, "faces:", total * 2, "no-motif faces:", len(miss))
     Path(sys.argv[1] if len(sys.argv) > 1 else "/dev/null").write_text("\n".join(miss), encoding="utf8") \
         if len(sys.argv) > 1 else None

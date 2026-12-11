@@ -49,20 +49,65 @@
     return null;
   }
 
+  /* ---------- 水墨场景（代码绘制） ---------- */
+  const { INK, RED } = window.INK_COLORS;
+  const MOTIFS = window.MOTIFS;
+  function hash(str) { let h = 2166136261; for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) {
+    return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const SLOTS = {
+    1: [[55, 24, 1.85]],
+    2: [[16, 46, 1.5], [160, 84, 1.15]],
+    3: [[4, 62, 1.25], [104, 28, 1.1], [198, 102, 0.95]],
+  };
+  // 远山：用字词做种子，同一个字词每次画出来一样
+  function farHills(r) {
+    const mk = (base, amp, op) => {
+      let d = `M-10 400 L-10 ${base}`;
+      for (let x = 20; x <= 320; x += 30 + r() * 20) d += ` L${x} ${base - r() * amp}`;
+      return `<path d="${d} L310 400Z" fill="${INK}" opacity="${op}"/>`;
+    };
+    return `<g filter="url(#ink-soft)">${mk(212 + r() * 16, 46, 0.08)}${mk(232 + r() * 14, 30, 0.07)}</g>`;
+  }
+  function scene(word, motifs, cat) {
+    const r = rng(hash(word));
+    const ids = motifs.length ? motifs : ["mist"];
+    const wash = [0, 1].map(() => `<ellipse cx="${r() * 300}" cy="${50 + r() * 130}" rx="${70 + r() * 50}" ry="${36 + r() * 36}" fill="${INK}" opacity="${0.05 + r() * 0.06}"/>`).join("");
+    const hasSun = ids.some((m) => m === "sun" || m === "moon" || m === "splash-red");
+    const sun = !hasSun && ["sky", "land", "water", "plant"].includes(cat) && r() < 0.75
+      ? `<circle cx="${190 + r() * 80}" cy="${34 + r() * 36}" r="${13 + r() * 8}" fill="${RED}" opacity=".78" filter="url(#ink-soft)"/>` : "";
+    const slots = SLOTS[Math.min(ids.length, 3)];
+    const marks = ids.slice(0, 3).map((id, i) => {
+      const [x, y, k] = slots[i];
+      const jx = (r() - 0.5) * 14, jy = (r() - 0.5) * 10;
+      const flip = r() < 0.4;
+      const body = `<g fill="${INK}">${MOTIFS[id] || ""}</g>`;
+      const tf = flip ? `translate(${x + jx + 100 * k} ${y + jy}) scale(${-k} ${k})` : `translate(${x + jx} ${y + jy}) scale(${k})`;
+      return `<g transform="${tf}"><g filter="url(#ink-halo)" opacity=".32">${body}</g><g filter="url(#ink)">${body}</g></g>`;
+    }).join("");
+    return `<svg class="scene" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g filter="url(#ink-wash)">${wash}</g>${farHills(r)}${sun}${marks}
+      <rect y="250" width="300" height="150" fill="url(#fade)"/></svg>`;
+  }
+  // 全局滤镜（只放一份）：墨边毛糙、墨晕、淡墨
+  document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".45"/></filter>
+    <filter id="ink-halo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="ink-soft" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="10" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.5"/></filter>
+    <filter id="ink-wash" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6efdd" stop-opacity="0"/><stop offset="1" stop-color="#f6efdd" stop-opacity=".75"/></linearGradient>
+  </defs></svg>`);
+
   function face(card, side) {
-    const w = card[side], py = card["p" + side], em = card["e" + side], cat = card["c" + side];
+    const w = card[side], py = card["p" + side], mo = card["m" + side], cat = card["c" + side];
     const img = imageFor(w);
-    const art = img || !em.length ? "" : em.join("");
-    const glow = img ? "" : em.length
-      ? `<div class="glow">${em[0]}</div>`
-      : `<div class="glow mark">${[...w][0]}</div>`;
-    const n = img ? 0 : Math.min(em.length, 3);
     const tag = card.k === "word" ? "" : card.k === "couplet" ? "联" : "句";
     return `<div class="face ${side === "a" ? "front" : "back"} c-${cat}${img ? " has-img" : ""}"${img ? ` style="background:#333 url('${img}') center / cover no-repeat"` : ""}>
-      ${glow}
+      ${img ? "" : scene(w, mo, cat)}
       ${tag ? `<span class="tag">${tag}</span>` : ""}
       <button class="spk" data-say="${w}" aria-label="朗读 ${w}" tabindex="-1">🔊</button>
-      <div class="art n${n}">${art ? em.map((e) => `<span>${e}</span>`).join("") : ""}</div>
       <div class="plate">${hanzi(w, py)}</div>
     </div>`;
   }
@@ -109,15 +154,29 @@
   function renderGrid() {
     const g = document.createElement("div");
     g.className = "grid";
-    const frag = document.createDocumentFragment();
-    deck.forEach(({ card }) => frag.appendChild(cardEl(card)));
-    g.appendChild(frag);
+    const more = document.createElement("button");
+    more.className = "chip more";
+    let shown = 0;
+    const CHUNK = 60;                       // 全书 900 张一次画太多会卡，分批加载
+    const addMore = () => {
+      const frag = document.createDocumentFragment();
+      deck.slice(shown, shown + CHUNK).forEach(({ card }) => frag.appendChild(cardEl(card)));
+      g.appendChild(frag);
+      shown = Math.min(deck.length, shown + CHUNK);
+      more.textContent = `再来 ${CHUNK} 张（已显示 ${shown} / ${deck.length}）`;
+      more.style.display = shown >= deck.length ? "none" : "";
+    };
     g.addEventListener("click", (e) => {
       if (e.target.closest(".spk")) return;
       const el = e.target.closest(".card");
       if (el) flip(el, deck[[...g.children].indexOf(el)].card);
     });
-    stage.replaceChildren(g);
+    more.onclick = addMore;
+    addMore();
+    const wrap = document.createElement("div");
+    wrap.append(g, more);
+    wrap.style.textAlign = "center";
+    stage.replaceChildren(wrap);
   }
 
   function renderFocus() {
